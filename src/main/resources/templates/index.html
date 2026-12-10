@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clipper</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header>
+    <h1>✂️ Clipper</h1>
+    <p>Convierte tus videos en Shorts verticales</p>
+</header>
+
+<main>
+    <section class="card">
+        <h2>1. Elige tu video</h2>
+        <label class="dropzone" for="video">
+            <span id="fileName">Haz clic para seleccionar un archivo MP4</span>
+        </label>
+        <input type="file" id="video" accept="video/mp4" hidden>
+
+        <div id="editor" class="hidden">
+            <video id="player" controls></video>
+
+            <div class="markers">
+                <button type="button" id="btnStart" class="btn secondary">📍 Marcar inicio</button>
+                <button type="button" id="btnEnd" class="btn secondary">🏁 Marcar fin</button>
+                <button type="button" id="btnPreview" class="btn secondary">▶ Ver selección</button>
+            </div>
+
+            <div class="times">
+                <label>Inicio (s)
+                    <input type="number" id="inicio" value="0" min="0" step="0.1">
+                </label>
+                <label>Fin (s)
+                    <input type="number" id="fin" value="30" min="0" step="0.1">
+                </label>
+                <div class="info">Duración: <strong id="duracionTxt">30.0 s</strong></div>
+            </div>
+            <p id="aviso" class="aviso hidden"></p>
+
+            <div class="times">
+                <label>Formato vertical
+                    <select id="modo">
+                        <option value="blur" selected>Fondo difuminado (video completo)</option>
+                        <option value="negro">Barras negras (video completo)</option>
+                        <option value="crop">Recortar al centro</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="times">
+                <label class="check">
+                    <span><input type="checkbox" id="subtitulos"> Subtítulos automáticos</span>
+                </label>
+                <label>Idioma
+                    <select id="idioma">
+                        <option value="es" selected>Español</option>
+                        <option value="en">Inglés</option>
+                        <option value="pt">Portugués</option>
+                    </select>
+                </label>
+                <label>Precisión
+                    <select id="modelo">
+                        <option value="base">Rápida (base)</option>
+                        <option value="small" selected>Equilibrada (small)</option>
+                        <option value="medium">Alta (medium)</option>
+                    </select>
+                </label>
+            </div>
+
+            <button type="button" id="btnGenerar" class="btn primary">Generar short</button>
+        </div>
+    </section>
+
+    <section class="card hidden" id="procesando">
+        <div class="spinner"></div>
+        <p>Procesando tu clip. Con subtítulos puede tardar más, la primera vez descarga el modelo...</p>
+    </section>
+
+    <section class="card hidden" id="resultado">
+        <h2>2. Tu short está listo</h2>
+        <video id="resultVideo" controls></video>
+        <a id="btnDescargar" class="btn primary" download="short.mp4">⬇ Descargar</a>
+    </section>
+
+    <p id="error" class="error hidden"></p>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
