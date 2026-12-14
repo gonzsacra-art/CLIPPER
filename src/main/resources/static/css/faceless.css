@@ -1,0 +1,26 @@
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.tab {
+    border: 0; border-radius: 10px; padding: 10px 16px;
+    font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: #2a2e39; color: var(--muted);
+}
+.tab.activa { background: var(--accent); color: #fff; }
+.tab:hover { filter: brightness(1.15); }
+
+.nota { color: var(--muted); font-size: .9rem; margin-top: 0; }
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.campo label { font-size: .85rem; color: var(--muted); }
+.campo input, .campo textarea {
+    width: 100%; padding: 10px; border-radius: 8px; font: inherit;
+    border: 1px solid #3a3f4d; background: #12141a; color: var(--text);
+}
+.campo textarea { resize: vertical; }
+#panelFaceless .times select { min-width: 190px; }
+#panelFaceless .times input[type="number"] { width: 110px; }
+
+#fProcesando { text-align: center; }
+#fVideo { max-height: 560px; }
+#fMeta { margin-top: 16px; }
+#fMeta h3 { margin: 0 0 6px; font-size: 1rem; }
+#fMeta p { margin: 0 0 10px; color: var(--muted); }
+.hashtags { color: #6fb1ff !important; }

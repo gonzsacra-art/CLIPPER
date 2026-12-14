@@ -8,10 +8,15 @@ import org.springframework.web.multipart.MultipartFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class ClipService {
+
+    private static final Set<String> MODOS = Set.of("blur", "negro", "crop");
+    private static final Set<String> MODELOS = Set.of("base", "small", "medium");
+    private static final Set<String> IDIOMAS = Set.of("es", "en", "pt");
 
     private final FFmpegRunner ffmpeg;
     private final Transcriber transcriber;
@@ -22,45 +27,73 @@ public class ClipService {
     }
 
     public Path crearClip(MultipartFile video, ClipRequest req) throws Exception {
-        if (req.getDuracion() <= 0) {
-            throw new IllegalArgumentException("La duración debe ser mayor a 0");
-        }
+        validar(video, req);
+
         Path dir = Files.createDirectories(Path.of("storage")).toAbsolutePath();
         String id = UUID.randomUUID().toString();
         Path entrada = dir.resolve(id + ".mp4");
-        video.transferTo(entrada);
+        Path audio = dir.resolve(id + ".wav");
+        Path srt = dir.resolve(id + ".srt");
         Path salida = dir.resolve("clip_" + id + ".mp4");
 
-        String inicio = String.valueOf(req.getInicio());
-        String dur = String.valueOf(Math.min(req.getDuracion(), 60));
-        String filtro = construirFiltro(req.getModo());
+        try {
+            video.transferTo(entrada);
 
-        if (req.isSubtitulos()) {
-            Path audio = dir.resolve(id + ".wav");
-            ffmpeg.run(List.of("ffmpeg", "-y", "-ss", inicio, "-t", dur,
-                    "-i", entrada.toString(),
-                    "-vn", "-ac", "1", "-ar", "16000",
-                    audio.toString()));
+            String inicio = String.valueOf(req.getInicio());
+            String dur = String.valueOf(Math.min(req.getDuracion(), 60));
+            String filtro = construirFiltro(req.getModo());
 
-            Path srt = dir.resolve(id + ".srt");
-            transcriber.transcribir(audio, srt, req.getIdioma(), req.getModelo());
+            if (req.isSubtitulos()) {
+                ffmpeg.run(List.of("ffmpeg", "-y", "-ss", inicio, "-t", dur,
+                        "-i", entrada.toString(),
+                        "-vn", "-ac", "1", "-ar", "16000",
+                        audio.toString()));
 
-            if (Files.exists(srt) && Files.size(srt) > 0) {
-                filtro += ",subtitles=" + srt.getFileName()
-                        + ":charenc=UTF-8"
-                        + ":force_style='FontName=Arial,FontSize=14,Bold=1,"
-                        + "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-                        + "BorderStyle=1,Outline=2,Alignment=2,MarginV=60'";
+                transcriber.transcribir(audio, srt, req.getIdioma(), req.getModelo());
+
+                if (Files.exists(srt) && Files.size(srt) > 0) {
+                    filtro += ",subtitles=" + srt.getFileName()
+                            + ":charenc=UTF-8"
+                            + ":force_style='FontName=Arial,FontSize=14,Bold=1,"
+                            + "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+                            + "BorderStyle=1,Outline=2,Alignment=2,MarginV=60'";
+                }
             }
-        }
 
-        ffmpeg.run(List.of("ffmpeg", "-y", "-ss", inicio, "-t", dur,
-                "-i", entrada.getFileName().toString(),
-                "-vf", filtro,
-                "-c:v", "libx264", "-crf", "18",
-                "-c:a", "aac", "-movflags", "+faststart",
-                salida.getFileName().toString()), dir);
-        return salida;
+            ffmpeg.run(List.of("ffmpeg", "-y", "-ss", inicio, "-t", dur,
+                    "-i", entrada.getFileName().toString(),
+                    "-vf", filtro,
+                    "-c:v", "libx264", "-crf", "18",
+                    "-c:a", "aac", "-movflags", "+faststart",
+                    salida.getFileName().toString()), dir);
+            return salida;
+        } finally {
+            // el video original, el audio y el srt ya no hacen falta
+            Files.deleteIfExists(entrada);
+            Files.deleteIfExists(audio);
+            Files.deleteIfExists(srt);
+        }
+    }
+
+    private void validar(MultipartFile video, ClipRequest req) {
+        if (video == null || video.isEmpty()) {
+            throw new IllegalArgumentException("Selecciona un video.");
+        }
+        if (req.getDuracion() <= 0) {
+            throw new IllegalArgumentException("La duración debe ser mayor a 0");
+        }
+        if (req.getInicio() < 0) {
+            throw new IllegalArgumentException("El inicio no puede ser negativo.");
+        }
+        if (!MODOS.contains(req.getModo())) {
+            throw new IllegalArgumentException("Modo de formato no válido.");
+        }
+        if (!MODELOS.contains(req.getModelo())) {
+            throw new IllegalArgumentException("Modelo de transcripción no válido.");
+        }
+        if (!IDIOMAS.contains(req.getIdioma())) {
+            throw new IllegalArgumentException("Idioma no válido.");
+        }
     }
 
     private String construirFiltro(String modo) {
