@@ -17,86 +17,107 @@
     <nav class="tabs">
         <button type="button" id="tabClip" class="tab activa">✂️ Recortar un video</button>
         <button type="button" id="tabFaceless" class="tab">🎬 Crear desde un tema</button>
+        <button type="button" id="tabVoces" class="tab">🔊 Voces</button>
     </nav>
     <div id="panelClip">
-        <section class="card">
-            <h2>1. Elige tu video</h2>
-            <label class="dropzone" for="video">
-                <span id="fileName">Haz clic para seleccionar un archivo MP4</span>
-            </label>
-            <input type="file" id="video" accept="video/mp4" hidden>
+    <section class="card">
+        <h2>1. Elige tu video</h2>
+        <label class="dropzone" for="video">
+            <span id="fileName">Haz clic para seleccionar un archivo MP4</span>
+        </label>
+        <input type="file" id="video" accept="video/mp4" hidden>
 
-            <div id="editor" class="hidden">
-                <video id="player" controls></video>
+        <div id="editor" class="hidden">
+            <video id="player" controls></video>
 
-                <div class="markers">
-                    <button type="button" id="btnStart" class="btn secondary">📍 Marcar inicio</button>
-                    <button type="button" id="btnEnd" class="btn secondary">🏁 Marcar fin</button>
-                    <button type="button" id="btnPreview" class="btn secondary">▶ Ver selección</button>
-                </div>
-
-                <div class="times">
-                    <label>Inicio (s)
-                        <input type="number" id="inicio" value="0" min="0" step="0.1">
-                    </label>
-                    <label>Fin (s)
-                        <input type="number" id="fin" value="30" min="0" step="0.1">
-                    </label>
-                    <div class="info">Duración: <strong id="duracionTxt">30.0 s</strong></div>
-                </div>
-                <p id="aviso" class="aviso hidden"></p>
-
-                <div class="times">
-                    <label>Formato vertical
-                        <select id="modo">
-                            <option value="blur" selected>Fondo difuminado (video completo)</option>
-                            <option value="negro">Barras negras (video completo)</option>
-                            <option value="crop">Recortar al centro</option>
-                        </select>
-                    </label>
-                </div>
-
-                <div class="times">
-                    <label class="check">
-                        <span><input type="checkbox" id="subtitulos"> Subtítulos automáticos</span>
-                    </label>
-                    <label>Idioma
-                        <select id="idioma">
-                            <option value="es" selected>Español</option>
-                            <option value="en">Inglés</option>
-                            <option value="pt">Portugués</option>
-                        </select>
-                    </label>
-                    <label>Precisión
-                        <select id="modelo">
-                            <option value="base">Rápida (base)</option>
-                            <option value="small" selected>Equilibrada (small)</option>
-                            <option value="medium">Alta (medium)</option>
-                        </select>
-                    </label>
-                </div>
-
-                <button type="button" id="btnGenerar" class="btn primary">Generar short</button>
+            <div class="markers">
+                <button type="button" id="btnStart" class="btn secondary">📍 Marcar inicio</button>
+                <button type="button" id="btnEnd" class="btn secondary">🏁 Marcar fin</button>
+                <button type="button" id="btnPreview" class="btn secondary">▶ Ver selección</button>
             </div>
-        </section>
 
-        <section class="card hidden" id="procesando">
-            <div class="spinner"></div>
-            <p>Procesando tu clip. Con subtítulos puede tardar más, la primera vez descarga el modelo...</p>
-        </section>
+            <div class="times">
+                <label>Inicio (s)
+                    <input type="number" id="inicio" value="0" min="0" step="0.1">
+                </label>
+                <label>Fin (s)
+                    <input type="number" id="fin" value="30" min="0" step="0.1">
+                </label>
+                <div class="info">Duración: <strong id="duracionTxt">30.0 s</strong></div>
+            </div>
+            <p id="aviso" class="aviso hidden"></p>
 
-        <section class="card hidden" id="resultado">
-            <h2>2. Tu short está listo</h2>
-            <video id="resultVideo" controls></video>
-            <a id="btnDescargar" class="btn primary" download="short.mp4">⬇ Descargar</a>
-        </section>
+            <div class="times">
+                <label>Formato vertical
+                    <select id="modo">
+                        <option value="blur" selected>Fondo difuminado (video completo)</option>
+                        <option value="negro">Barras negras (video completo)</option>
+                        <option value="crop">Recortar al centro</option>
+                    </select>
+                </label>
+            </div>
 
-        <p id="error" class="error hidden"></p>
+            <div class="times">
+                <label class="check">
+                    <span><input type="checkbox" id="subtitulos"> Subtítulos automáticos</span>
+                </label>
+                <label>Idioma
+                    <select id="idioma">
+                        <option value="es" selected>Español</option>
+                        <option value="en">Inglés</option>
+                        <option value="pt">Portugués</option>
+                    </select>
+                </label>
+                <label>Precisión
+                    <select id="modelo">
+                        <option value="base">Rápida (base)</option>
+                        <option value="small" selected>Equilibrada (small)</option>
+                        <option value="medium">Alta (medium)</option>
+                    </select>
+                </label>
+            </div>
+
+            <button type="button" id="btnGenerar" class="btn primary">Generar short</button>
+        </div>
+    </section>
+
+    <section class="card hidden" id="procesando">
+        <div class="spinner"></div>
+        <p>Procesando tu clip. Con subtítulos puede tardar más, la primera vez descarga el modelo...</p>
+    </section>
+
+    <section class="card hidden" id="resultado">
+        <h2>2. Tu short está listo</h2>
+        <video id="resultVideo" controls></video>
+        <a id="btnDescargar" class="btn primary" download="short.mp4">⬇ Descargar</a>
+    </section>
+
+    <p id="error" class="error hidden"></p>
     </div>
 
     <div id="panelFaceless" class="hidden">
         <section class="card">
             <h2>Crear un video sin cara</h2>
+            <div class="modos">
+                <label><input type="radio" name="fModo" value="auto" checked> Automático (clips gratis de Pixabay)</label>
+                <label><input type="radio" name="fModo" value="propios"> Con mis propios videos o imágenes</label>
+            </div>
+            <div id="fClipsBox" class="hidden">
+                <div class="campo">
+                    <label for="fClips">Tus videos o imágenes, en orden (mp4, mov, webm, png, jpg, webp)</label>
+                    <input type="file" id="fClips" accept="video/*,image/*" multiple>
+                </div>
+                <div class="campo">
+                    <label for="fAjuste">Si tu video no es vertical</label>
+                    <select id="fAjuste">
+                        <option value="blur">Ajustar con fondo difuminado</option>
+                        <option value="llenar">Llenar la pantalla (recorta los lados)</option>
+                    </select>
+                </div>
+                <p class="nota">El guion se reparte entre tus clips en orden. Para controlarlo, separa las escenas con una
+                    línea en blanco: la primera escena usa tu primer clip, la segunda el segundo, y así. Si hay más
+                    escenas que clips, los clips se repiten. Las imágenes se mueven con zoom suave.</p>
+            </div>
             <p class="nota">Pega tu guion (una idea por frase). Si lo dejas vacío, la IA lo escribe a partir del
                 tema (necesita la clave OPENROUTER_API_KEY o ANTHROPIC_API_KEY).</p>
 
@@ -158,9 +179,39 @@
 
         <p id="fError" class="error hidden"></p>
     </div>
+    <div id="panelVoces" class="hidden">
+        <section class="card">
+            <h2>Escucha las voces</h2>
+            <p class="nota">Todas leen la misma frase. Pulsa ▶ para oír una voz, o «Escuchar todas» para oírlas
+                una tras otra. Con «Usar» la eliges para «Crear desde un tema».</p>
+            <div class="campo">
+                <label for="vFrase">Frase de prueba</label>
+                <input type="text" id="vFrase" maxlength="200"
+                       value="Hola, bienvenido a mi canal. Hoy te voy a contar algo increíble.">
+            </div>
+            <div class="times">
+                <label>País
+                    <select id="vPais"><option value="">Todos</option></select>
+                </label>
+                <label>Género
+                    <select id="vGenero">
+                        <option value="">Todos</option>
+                        <option value="hombre">Hombre</option>
+                        <option value="mujer">Mujer</option>
+                    </select>
+                </label>
+            </div>
+            <button type="button" id="vTodas" class="btn primary">▶ Escuchar todas</button>
+            <button type="button" id="vParar" class="btn secondary hidden">■ Detener</button>
+            <p id="vEstado" class="nota"></p>
+            <div id="vLista" class="lista-voces"></div>
+        </section>
+        <p id="vError" class="error hidden"></p>
+    </div>
 </main>
 
 <script th:src="@{/js/app.js}"></script>
 <script th:src="@{/js/faceless.js}"></script>
+<script th:src="@{/js/voces.js}"></script>
 </body>
 </html>

@@ -94,6 +94,24 @@ def dividir_en_frases(texto):
     return frases
 
 
+def repartir_en_escenas(texto, n_clips):
+    """Con clips propios: los párrafos separados por una línea en blanco son escenas.
+    Si no hay párrafos, las frases se reparten en grupos iguales, uno por clip."""
+    bloques = [re.sub(r"\s+", " ", b).strip() for b in re.split(r"\n\s*\n", texto.strip())]
+    bloques = [b for b in bloques if b]
+    if len(bloques) != 1 or n_clips <= 1:
+        return bloques
+    frases = dividir_en_frases(texto)
+    n = min(n_clips, len(frases))
+    base, extra = divmod(len(frases), n)
+    escenas, i = [], 0
+    for k in range(n):
+        tam = base + (1 if k < extra else 0)
+        escenas.append(" ".join(frases[i:i + tam]))
+        i += tam
+    return escenas
+
+
 def palabras_clave(texto, tema=""):
     """Búsqueda de respaldo cuando no hay palabras clave de Claude."""
     candidatas = [w for w in re.findall(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]{5,}", texto)
@@ -311,12 +329,19 @@ COLORES = [("0x1d2671", "0xc33764"), ("0x0f2027", "0x2c5364"), ("0x41295a", "0x2
            ("0x134e5e", "0x71b280"), ("0x232526", "0x414345"), ("0x42275a", "0x734b6d")]
 
 
-def crear_segmento(origen, tipo, dur, destino, indice):
+def crear_segmento(origen, tipo, dur, destino, indice, ajuste="llenar", oscurecer_stock=True):
     base = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
     salida = ["-an", "-t", f"{dur:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast",
               "-crf", "20", "-pix_fmt", "yuv420p", str(destino)]
-    oscurecer = "eq=brightness=-0.06"
-    if tipo == "video":
+    oscurecer = "eq=brightness=-0.06" if oscurecer_stock else "null"
+    if tipo == "video" and ajuste == "blur":
+        # el video completo al centro y, detrás, el mismo video ampliado y difuminado
+        vf = (f"split=2[bg][fg];[bg]scale={ANCHO}:{ALTO}:force_original_aspect_ratio=increase,"
+              f"crop={ANCHO}:{ALTO},boxblur=25:5[bgb];"
+              f"[fg]scale={ANCHO}:{ALTO}:force_original_aspect_ratio=decrease[fgs];"
+              f"[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={FPS},{oscurecer}")
+        run(base + ["-stream_loop", "-1", "-i", str(origen), "-vf", vf] + salida)
+    elif tipo == "video":
         vf = (f"scale={ANCHO}:{ALTO}:force_original_aspect_ratio=increase,"
               f"crop={ANCHO}:{ALTO},fps={FPS},setsar=1,{oscurecer}")
         run(base + ["-stream_loop", "-1", "-i", str(origen), "-vf", vf] + salida)
@@ -390,6 +415,10 @@ def main():
     ap.add_argument("--musica", default="", help="mp3/wav opcional de fondo")
     ap.add_argument("--sin-stock", action="store_true", help="no usar Pexels (solo fondos animados)")
     ap.add_argument("--conservar", action="store_true", help="no borrar los archivos intermedios")
+    ap.add_argument("--clip", action="append", default=[],
+                    help="video o imagen propios, en orden (repetible); no se usa stock")
+    ap.add_argument("--ajuste", choices=["llenar", "blur"], default="llenar",
+                    help="clips propios que no son verticales: llenar (recorta) o blur (fondo difuminado)")
     args = ap.parse_args()
 
     work = Path(args.work).resolve()
@@ -400,8 +429,11 @@ def main():
     log("[1/5] Preparando el guion...")
     if args.guion_file:
         texto = Path(args.guion_file).read_text(encoding="utf-8")
-        frases = [{"texto": f, "busqueda": palabras_clave(f, args.tema)}
-                  for f in dividir_en_frases(texto)]
+        if args.clip:
+            frases = [{"texto": f, "busqueda": ""} for f in repartir_en_escenas(texto, len(args.clip))]
+        else:
+            frases = [{"texto": f, "busqueda": palabras_clave(f, args.tema)}
+                      for f in dividir_en_frases(texto)]
         meta = {"titulo": args.tema or "Mi video", "descripcion": "", "hashtags": []}
     else:
         if not args.tema.strip():
@@ -449,19 +481,23 @@ def main():
     log("[3/5] Buscando y preparando los visuales...")
     pixabay = "" if args.sin_stock else os.environ.get("PIXABAY_API_KEY", "").strip()
     pexels = "" if args.sin_stock else os.environ.get("PEXELS_API_KEY", "").strip()
-    if not pixabay and not pexels:
+    if not pixabay and not pexels and not args.clip:
         log("      (sin PIXABAY_API_KEY ni PEXELS_API_KEY: se usarán fondos animados)")
     usados, segmentos = set(), []
     for i, esc in enumerate(escenas):
         base = work / f"stock_{i:02}"
         encontrado = None
-        if pixabay:
+        propio = None
+        if args.clip:
+            ruta = Path(args.clip[i % len(args.clip)])
+            propio = (ruta, "imagen" if ruta.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") else "video")
+        if pixabay and not propio:
             encontrado = buscar_clip_pixabay(esc["busqueda"], pixabay, usados, base)
-        if not encontrado and pexels:
+        if not propio and not encontrado and pexels:
             encontrado = buscar_clip_pexels(esc["busqueda"], pexels, usados, base)
-        origen, tipo = encontrado if encontrado else (None, "fondo")
+        origen, tipo = propio or encontrado or (None, "fondo")
         seg = work / f"seg_{i:02}.mp4"
-        crear_segmento(origen, tipo, esc["dur"], seg, i)
+        crear_segmento(origen, tipo, esc["dur"], seg, i, args.ajuste, oscurecer_stock=not propio)
         segmentos.append(seg)
         log(f"      escena {i + 1}/{len(escenas)}: {tipo} ({esc['busqueda']})")
 

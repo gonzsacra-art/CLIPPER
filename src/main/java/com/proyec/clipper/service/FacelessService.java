@@ -5,7 +5,11 @@ import com.proyec.clipper.util.FFmpegRunner;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Set;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,6 +22,8 @@ import java.util.regex.Pattern;
 @Service
 public class FacelessService {
 
+    private static final Set<String> EXTENSIONES = Set.of("mp4", "mov", "webm", "mkv", "png", "jpg", "jpeg", "webp");
+    private static final Set<String> AJUSTES = Set.of("llenar", "blur");
     private static final Pattern VOZ = Pattern.compile("[a-z]{2,3}-[A-Z]{2,4}-[A-Za-z]+Neural");
     private static final Pattern VELOCIDAD = Pattern.compile("[+-]\\d{1,2}%");
 
@@ -63,6 +69,18 @@ public class FacelessService {
                 Files.writeString(guion, req.getGuion(), StandardCharsets.UTF_8);
                 cmd.add("--guion-file=" + guion);
             }
+            List<MultipartFile> clips = clipsValidos(req);
+            if (!clips.isEmpty()) {
+                // los clips propios se guardan en orden dentro de la carpeta del video
+                Path carpetaClips = Files.createDirectories(dir.resolve("clips"));
+                int n = 0;
+                for (MultipartFile c : clips) {
+                    Path destino = carpetaClips.resolve(String.format("clip_%02d.%s", n++, extension(c.getOriginalFilename())));
+                    c.transferTo(destino);
+                    cmd.add("--clip=" + destino);
+                }
+                cmd.add("--ajuste=" + req.getAjuste());
+            }
             if (musica != null && !musica.isBlank() && Files.exists(Path.of(musica))) {
                 cmd.add("--musica=" + Path.of(musica).toAbsolutePath());
             }
@@ -93,6 +111,22 @@ public class FacelessService {
         return p;
     }
 
+    private List<MultipartFile> clipsValidos(FacelessRequest req) {
+        return req.getClips().stream().filter(c -> c != null && !c.isEmpty()).toList();
+    }
+
+    /** Extensión permitida del archivo subido (en minúsculas) o error si no es un formato válido. */
+    private static String extension(String nombre) {
+        String n = nombre == null ? "" : nombre;
+        int punto = n.lastIndexOf('.');
+        String ext = punto >= 0 ? n.substring(punto + 1).toLowerCase(Locale.ROOT) : "";
+        if (!EXTENSIONES.contains(ext)) {
+            throw new IllegalArgumentException("Formato no permitido: " + n
+                    + " (usa mp4, mov, webm, mkv, png, jpg o webp).");
+        }
+        return ext;
+    }
+
     private Path carpeta(String id) {
         // directamente dentro de storage/ para que StorageCleaner lo borre a las 2 horas
         return Path.of("storage", "faceless_" + id).toAbsolutePath();
@@ -113,6 +147,21 @@ public class FacelessService {
         }
         if (!VOZ.matcher(req.getVoz()).matches()) {
             throw new IllegalArgumentException("Voz no válida.");
+        }
+        List<MultipartFile> clips = clipsValidos(req);
+        if (!clips.isEmpty()) {
+            if (clips.size() > 30) {
+                throw new IllegalArgumentException("Máximo 30 videos o imágenes.");
+            }
+            if (req.getGuion().isBlank()) {
+                throw new IllegalArgumentException("Con tus propios videos debes pegar el guion.");
+            }
+            if (req.getAjuste() == null || !AJUSTES.contains(req.getAjuste())) {
+                throw new IllegalArgumentException("Ajuste de video no válido.");
+            }
+            for (MultipartFile c : clips) {
+                extension(c.getOriginalFilename());
+            }
         }
         if (!VELOCIDAD.matcher(req.getVelocidad()).matches()) {
             throw new IllegalArgumentException("Velocidad no válida.");
