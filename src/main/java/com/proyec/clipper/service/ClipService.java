@@ -32,13 +32,27 @@ public class ClipService {
         Path dir = Files.createDirectories(Path.of("storage")).toAbsolutePath();
         String id = UUID.randomUUID().toString();
         Path entrada = dir.resolve(id + ".mp4");
+        try {
+            video.transferTo(entrada);
+            return recortar(entrada, req, id);
+        } finally {
+            Files.deleteIfExists(entrada);
+        }
+    }
+
+    /**
+     * Recorta [inicio, inicio+duracion] de un video que ya está en storage/ y lo deja
+     * en vertical 1080x1920 (con subtítulos si se pidió). No borra el video de entrada.
+     */
+    public Path recortar(Path entrada, ClipRequest req, String id) throws Exception {
+        validarOpciones(req);
+
+        Path dir = entrada.toAbsolutePath().getParent();
         Path audio = dir.resolve(id + ".wav");
         Path srt = dir.resolve(id + ".srt");
         Path salida = dir.resolve("clip_" + id + ".mp4");
 
         try {
-            video.transferTo(entrada);
-
             String inicio = String.valueOf(req.getInicio());
             String dur = String.valueOf(Math.min(req.getDuracion(), 60));
             String filtro = construirFiltro(req.getModo());
@@ -68,8 +82,7 @@ public class ClipService {
                     salida.getFileName().toString()), dir);
             return salida;
         } finally {
-            // el video original, el audio y el srt ya no hacen falta
-            Files.deleteIfExists(entrada);
+            // el audio y el srt ya no hacen falta
             Files.deleteIfExists(audio);
             Files.deleteIfExists(srt);
         }
@@ -79,6 +92,10 @@ public class ClipService {
         if (video == null || video.isEmpty()) {
             throw new IllegalArgumentException("Selecciona un video.");
         }
+        validarOpciones(req);
+    }
+
+    public void validarOpciones(ClipRequest req) {
         if (req.getDuracion() <= 0) {
             throw new IllegalArgumentException("La duración debe ser mayor a 0");
         }

@@ -78,3 +78,14 @@ select {
 }
 .times label.check { color: var(--text); flex-direction: row; align-items: center; padding-bottom: 8px; }
 
+
+/* ---- Desde YouTube ---- */
+.url-input {
+    width: 100%; padding: 12px; margin: 6px 0 14px; border-radius: 10px;
+    border: 1px solid #3a3f4d; background: #12141a; color: var(--text); font-size: 1rem;
+}
+.nota { color: var(--muted); font-size: .9rem; }
+.shorts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.short-item video { max-height: 420px; aspect-ratio: 9 / 16; object-fit: contain; }
+.short-item p { color: var(--muted); font-size: .8rem; margin: 6px 0; }
+.short-item .btn { width: 100%; text-align: center; margin-top: 0; }

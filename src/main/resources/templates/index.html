@@ -6,6 +6,7 @@
     <title>Clipper</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/faceless.css}">
+    <link rel="stylesheet" th:href="@{/css/pro.css}">
 </head>
 <body>
 <header>
@@ -15,11 +16,64 @@
 
 <main>
     <nav class="tabs">
-        <button type="button" id="tabClip" class="tab activa">✂️ Recortar un video</button>
-        <button type="button" id="tabFaceless" class="tab">🎬 Crear desde un tema</button>
+        <button type="button" id="tabYoutube" class="tab activa">▶ YouTube</button>
+        <button type="button" id="tabClip" class="tab">✂️ Recortar</button>
+        <button type="button" id="tabFaceless" class="tab">🎬 Desde tema</button>
         <button type="button" id="tabVoces" class="tab">🔊 Voces</button>
     </nav>
-    <div id="panelClip">
+    <div id="panelYoutube">
+        <section class="card hero">
+            <h2>Convierte un video largo en Shorts</h2>
+            <p class="nota">Pega el link, yo busco los mejores momentos y los dejo en vertical, con el audio original.</p>
+            <div class="url-box">
+                <span class="url-ico">🔗</span>
+                <input type="url" id="yUrl" class="url-input" placeholder="Pega aquí el link de YouTube">
+            </div>
+
+            <div class="grupo"><span class="grupo-t">Cantidad de shorts</span>
+                <div class="chips" data-name="yCantidad"><label class="chip"><input type="radio" name="yCantidad" value="1"><span>1</span></label><label class="chip"><input type="radio" name="yCantidad" value="2"><span>2</span></label><label class="chip"><input type="radio" name="yCantidad" value="3" checked><span>3</span></label><label class="chip"><input type="radio" name="yCantidad" value="4"><span>4</span></label><label class="chip"><input type="radio" name="yCantidad" value="5"><span>5</span></label><label class="chip"><input type="radio" name="yCantidad" value="6"><span>6</span></label></div></div>
+            <div class="grupo"><span class="grupo-t">Duración de cada uno</span>
+                <div class="chips" data-name="yDuracion"><label class="chip"><input type="radio" name="yDuracion" value="20"><span>20 s</span></label><label class="chip"><input type="radio" name="yDuracion" value="30"><span>30 s</span></label><label class="chip"><input type="radio" name="yDuracion" value="45" checked><span>45 s</span></label><label class="chip"><input type="radio" name="yDuracion" value="60"><span>60 s</span></label></div></div>
+            <div class="grupo"><span class="grupo-t">Formato vertical</span>
+                <div class="chips" data-name="yModo"><label class="chip"><input type="radio" name="yModo" value="blur" checked><span>🌫 Difuminado</span></label><label class="chip"><input type="radio" name="yModo" value="negro"><span>⬛ Barras negras</span></label><label class="chip"><input type="radio" name="yModo" value="crop"><span>✂️ Centro</span></label></div></div>
+            <div class="grupo"><span class="grupo-t">Subtítulos</span>
+                <div class="chips">
+                    <label class="chip"><input type="checkbox" id="ySubs" checked><span>💬 Subtítulos automáticos</span></label>
+                </div></div>
+            <div id="ySubsOpc">
+                <div class="grupo"><span class="grupo-t">Idioma</span>
+                    <div class="chips" data-name="yIdioma"><label class="chip"><input type="radio" name="yIdioma" value="es" checked><span>🇪🇸 Español</span></label><label class="chip"><input type="radio" name="yIdioma" value="en"><span>🇺🇸 Inglés</span></label><label class="chip"><input type="radio" name="yIdioma" value="pt"><span>🇧🇷 Portugués</span></label></div></div>
+                <div class="grupo"><span class="grupo-t">Precisión</span>
+                    <div class="chips" data-name="yModelo"><label class="chip"><input type="radio" name="yModelo" value="base"><span>⚡ Rápida</span></label><label class="chip"><input type="radio" name="yModelo" value="small" checked><span>⚖️ Equilibrada</span></label><label class="chip"><input type="radio" name="yModelo" value="medium"><span>🎯 Alta</span></label></div></div>
+            </div>
+            <div class="grupo"><span class="grupo-t">Guardar también en una carpeta (opcional)</span>
+                <div class="url-box carpeta-box">
+                    <span class="url-ico">📁</span>
+                    <input type="text" id="yCarpeta" class="url-input" placeholder="Ej: C:\Users\TuNombre\Videos\Shorts">
+                </div>
+                <p class="nota mini">Si la dejas vacía, descargas cada short con el botón y eliges dónde guardarlo.</p>
+            </div>
+            <button type="button" id="yGenerar" class="btn primary grande">✨ Sacar mis shorts</button>
+            <div class="ytdlp-row">
+                <span id="yVersion">yt-dlp: comprobando...</span>
+                <button type="button" id="yActualizar" class="btn secondary chico">🔄 Actualizar yt-dlp</button>
+            </div>
+        </section>
+
+        <section class="card hidden" id="yProcesando">
+            <div class="spinner"></div>
+            <p id="yMensaje">Iniciando...</p>
+        </section>
+
+        <section class="card hidden" id="yResultado">
+            <h2 id="yTitulo">Tus shorts</h2>
+            <div id="yLista" class="shorts-grid"></div>
+        </section>
+
+        <p id="yError" class="error hidden"></p>
+    </div>
+
+    <div id="panelClip" class="hidden">
     <section class="card">
         <h2>1. Elige tu video</h2>
         <label class="dropzone" for="video">
@@ -211,6 +265,7 @@
 </main>
 
 <script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/youtube.js}"></script>
 <script th:src="@{/js/faceless.js}"></script>
 <script th:src="@{/js/voces.js}"></script>
 </body>
